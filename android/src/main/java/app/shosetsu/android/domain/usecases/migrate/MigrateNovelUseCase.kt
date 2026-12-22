@@ -20,8 +20,10 @@ import app.shosetsu.android.domain.usecases.SetNovelCategoriesUseCase
 import app.shosetsu.android.domain.usecases.get.GetExtensionUseCase
 import app.shosetsu.android.domain.usecases.get.GetRemoteNovelUseCase
 import app.shosetsu.lib.PAGE_INDEX
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
@@ -109,7 +111,16 @@ class MigrateNovelUseCase(
 		return compare(source, loaded)
 	}
 
-	suspend fun commit(sourceId: Int, targetId: Int): Int {
+	/**
+	 * Commit and undo write one chapter at a time, and the screens that start them can close
+	 * before they finish. Stopping halfway would leave both novels in the library, or change
+	 * the destination without a record to undo it, so cancellation is ignored once they start.
+	 */
+	suspend fun commit(sourceId: Int, targetId: Int): Int = withContext(NonCancellable) {
+		applyMigration(sourceId, targetId)
+	}
+
+	private suspend fun applyMigration(sourceId: Int, targetId: Int): Int {
 		val source = novels.getNovel(sourceId)
 			?: throw IllegalStateException("The original novel is missing.")
 		val destination = novels.getNovel(targetId)
@@ -187,15 +198,15 @@ class MigrateNovelUseCase(
 	}
 
 	suspend fun undo(migrationId: Int) {
-		val record = migrations.get(migrationId) ?: return
-		restore(record)
-		migrations.delete(record.id)
+		withContext(NonCancellable) {
+			migrations.get(migrationId)?.let { restore(it) }
+		}
 	}
 
 	suspend fun undoDestination(novelId: Int) {
-		val record = migrations.latestForDestination(novelId) ?: return
-		restore(record)
-		migrations.delete(record.id)
+		withContext(NonCancellable) {
+			migrations.latestForDestination(novelId)?.let { restore(it) }
+		}
 	}
 
 	fun observeDestination(novelId: Int): Flow<Boolean> =
@@ -230,6 +241,7 @@ class MigrateNovelUseCase(
 				novels.update(destination)
 			}
 		}
+		migrations.delete(record.id)
 	}
 
 	private suspend fun compare(
