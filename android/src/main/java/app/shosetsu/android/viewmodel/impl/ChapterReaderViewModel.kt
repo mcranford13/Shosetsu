@@ -997,6 +997,13 @@ class ChapterReaderViewModel(
 	private var ttsSegmentCursor = 0
 	private var ttsChunkCursor = 0
 
+	/**
+	 * Chapter that playing narration moved the reader to, or -1.
+	 * Arriving there must not stop narration the way a manual page change does.
+	 */
+	@Volatile
+	private var narrationHandoff = -1
+
 	override val currentSpeaker = narration.speaker
 	private var narrationSession: NarrationService.Session? = null
 	private var narrationBound = false
@@ -1095,11 +1102,15 @@ class ChapterReaderViewModel(
 						while (narrationSession == null) delay(20)
 					}
 				}
-				if (chapterId >= 0 && narration.chapterId >= 0 && narration.chapterId != chapterId) {
+				val handoff = narrationHandoff
+				val leftNarratedChapter =
+					narration.chapterId >= 0 && narration.chapterId != chapterId
+				val leftHandoff = handoff >= 0 && handoff != chapterId
+				if (chapterId >= 0 && (leftNarratedChapter || leftHandoff)) {
 					ttsSegmentCursor = 0
 					ttsChunkCursor = 0
 					ttsSeekElement = null
-					stopNarration()
+					if (handoff == chapterId) narration.releaseChapter() else stopNarration()
 				}
 				coroutineScope {
 					val item = liveData.first { it != null }
@@ -1182,20 +1193,14 @@ class ChapterReaderViewModel(
 		}
 		if (wasPlaying && ttsPlayback.value != TTSPlayback.Playing) return true
 
+		if (wasPlaying) narrationHandoff = target.id
 		val page = readerUIItems.indexOf(target)
 		if (page >= 0) pageJumper.emit(page)
 		// Changing the chapter cancels the per-chapter collector this may be running in,
-		// so the restart must not be a child of it.
+		// so the change must not be a child of it.
 		viewModelScopeIO.launch {
 			onViewed(target)
 			setCurrentChapterID(target.id)
-			if (wasPlaying) {
-				withTimeoutOrNull(5.seconds) {
-					if (ttsPlayback.firstOrNull { it == TTSPlayback.Stopped } != null) {
-						onPlayTts()
-					}
-				}
-			}
 		}
 		return true
 	}
@@ -1278,6 +1283,7 @@ class ChapterReaderViewModel(
 	}
 
 	private fun stopNarration() {
+		narrationHandoff = -1
 		narrationSession?.stop() ?: narration.stop()
 	}
 
@@ -1363,6 +1369,12 @@ class ChapterReaderViewModel(
 		ttsSegmentCursor = 0
 		ttsChunkCursor = 0
 		ttsSeekElement = null
+	}
+
+	override fun onPageShown(item: ReaderUIItem?) {
+		val chapterId = (item as? ReaderChapterUI)?.id
+		if (chapterId != null && chapterId == narrationHandoff) return
+		onStopTts()
 	}
 
 	override val colorScheme: MutableStateFlow<ColorScheme> = MutableStateFlow(FallbackColorScheme)

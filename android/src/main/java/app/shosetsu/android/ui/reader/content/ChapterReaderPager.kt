@@ -65,7 +65,7 @@ fun ChapterReaderPager(
 	markChapterAsCurrent: (item: ReaderUIItem.ReaderChapterUI) -> Unit,
 	onChapterRead: (item: ReaderUIItem.ReaderChapterUI) -> Unit,
 
-	onStopTTS: () -> Unit,
+	onPageShown: (item: ReaderUIItem?) -> Unit,
 
 	createPage: @Composable (page: Int) -> Unit
 ) {
@@ -89,8 +89,9 @@ fun ChapterReaderPager(
 	if (items.isNotEmpty())
 		LaunchedEffect(pagerState) {
 			snapshotFlow { pagerState.currentPage }.distinctUntilChanged().collect { newPage ->
-				onStopTTS()
-				val item = items.getOrNull(newPage) ?: return@collect
+				val item = items.getOrNull(newPage)
+				onPageShown(item)
+				if (item == null) return@collect
 
 				when (item) {
 					is ReaderUIItem.ReaderChapterUI -> {

@@ -74,7 +74,7 @@ fun PreviewChapterReaderContent() = ShosetsuTheme(AppThemes.LIGHT) {
 			ChapterReaderPager(
 				items = persistentListOf(),
 				isHorizontal = false,
-				onStopTTS = {},
+				onPageShown = {},
 				markChapterAsCurrent = {},
 				onChapterRead = {},
 				currentPage = 0,

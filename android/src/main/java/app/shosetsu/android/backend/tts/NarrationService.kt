@@ -579,7 +579,12 @@ class NarrationService : Service(), DIAware {
 				putExtra(EXTRA_NOVEL, novelId)
 				putExtra(EXTRA_CHAPTER, chapterId)
 			}
-			ContextCompat.startForegroundService(context, intent)
+			try {
+				ContextCompat.startForegroundService(context, intent)
+			} catch (_: IllegalStateException) {
+				// Android 12+ refuses this while the app is in the background.
+				shown.set(false)
+			}
 		}
 
 		fun dismiss(context: Context) {

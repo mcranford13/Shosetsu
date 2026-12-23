@@ -144,6 +144,16 @@ class NarrationPlaybackController(
 	fun stop() {
 		clearSleep()
 		playback.value = TTSPlayback.Stopped
+		releaseChapter()
+	}
+
+	/**
+	 * Drops the current chapter while another one loads, without changing [playback].
+	 * Passing through Stopped would end the foreground service, and Android 12+ does
+	 * not let it start again while the screen is off.
+	 */
+	@Synchronized
+	fun releaseChapter() {
 		cancelPlayback()
 		plan = null
 		cursor = 0
