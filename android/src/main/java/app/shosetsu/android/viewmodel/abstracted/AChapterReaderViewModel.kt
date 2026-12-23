@@ -205,6 +205,9 @@ abstract class AChapterReaderViewModel :
 	abstract fun onPauseTts()
 	abstract fun onStopTts()
 
+	/** The pager settled on [item]. Stops narration unless narration itself moved there. */
+	abstract fun onPageShown(item: ReaderUIItem?)
+
 	/** Name of the character being spoken, if playback is active. */
 	abstract val currentSpeaker: StateFlow<String?>
 

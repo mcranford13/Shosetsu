@@ -224,7 +224,7 @@ fun ChapterReaderView(
 						viewModel.setCurrentChapterID(it.id)
 					},
 					onChapterRead = viewModel::updateChapterAsRead,
-					onStopTTS = viewModel::onStopTts,
+					onPageShown = viewModel::onPageShown,
 					pageJumper = StableHolder(viewModel.pageJumper),
 					createPage = { page ->
 						when (val item = items.orEmpty()[page]) {

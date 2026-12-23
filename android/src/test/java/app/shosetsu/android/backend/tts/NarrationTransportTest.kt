@@ -2,11 +2,15 @@ package app.shosetsu.android.backend.tts
 
 import app.shosetsu.android.view.uimodels.model.reader.CharacterGender
 import app.shosetsu.android.view.uimodels.model.reader.SpeechSegment
+import app.shosetsu.android.view.uimodels.model.reader.TTSPlayback
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.util.concurrent.CopyOnWriteArrayList
 
 class NarrationTransportTest {
 	@Test
@@ -51,6 +55,34 @@ class NarrationTransportTest {
 		controller.armSleep(100)
 		waitUntil { controller.playback.value == app.shosetsu.android.view.uimodels.model.reader.TTSPlayback.Paused }
 		assertEquals(0L, controller.sleepUntilEpochMs.value)
+	}
+
+	@Test
+	fun changingChapterNeverPassesThroughStopped() = runBlocking {
+		val engine = FakeEngine(holdOn = "next")
+		val controller = NarrationPlaybackController(engine)
+		val states = CopyOnWriteArrayList<TTSPlayback>()
+		val watcher = launch(Dispatchers.Unconfined) { controller.playback.collect { states += it } }
+		controller.submit(plan("one"))
+		waitUntil { controller.done.value == "one" }
+		controller.armSleep(60_000)
+		val sleepUntil = controller.sleepUntilEpochMs.value
+		states.clear()
+
+		controller.releaseChapter()
+		assertEquals(TTSPlayback.Playing, controller.playback.value)
+		assertEquals(-1, controller.chapterId)
+		assertEquals(null, controller.done.value)
+		controller.ensurePlaying()
+		controller.submit(plan("next"))
+		waitUntil { engine.played.contains("next") }
+
+		assertEquals(listOf("one", "next"), engine.played)
+		assertEquals(sleepUntil, controller.sleepUntilEpochMs.value)
+		assertTrue(states.none { it == TTSPlayback.Stopped })
+		watcher.cancel()
+		controller.stop()
+		assertEquals(TTSPlayback.Stopped, controller.playback.value)
 	}
 
 	@Test
