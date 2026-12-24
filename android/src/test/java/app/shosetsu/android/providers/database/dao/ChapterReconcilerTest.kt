@@ -54,10 +54,24 @@ class ChapterReconcilerTest {
 	@Test
 	fun removedOrdinaryChapterIsRemovable() {
 		val removed = entity(1, "/old", "Old", 1.0)
+		val kept = entity(2, "/kept", "Kept", 2.0)
 
-		val result = ChapterReconciler.match(listOf(removed), emptyList())
+		val result = ChapterReconciler.match(
+			listOf(removed, kept),
+			listOf(chapter("/kept", "Kept", 1.0)),
+		)
 
 		assertEquals(listOf(removed), result.removable)
+	}
+
+	@Test
+	fun emptyRefreshRemovesNothing() {
+		val read = entity(1, "/one", "One", 1.0, ReadingStatus.READ)
+		val unread = entity(2, "/two", "Two", 2.0)
+
+		val result = ChapterReconciler.match(listOf(read, unread), emptyList())
+
+		assertEquals(emptyList<DBChapterEntity>(), result.removable)
 	}
 
 	@Test
@@ -65,7 +79,10 @@ class ChapterReconcilerTest {
 		val saved = entity(1, "/saved", "Saved", 1.0).copy(isSaved = true)
 		val bookmarked = entity(2, "/bookmarked", "Bookmarked", 2.0).copy(bookmarked = true)
 
-		val result = ChapterReconciler.match(listOf(saved, bookmarked), emptyList())
+		val result = ChapterReconciler.match(
+			listOf(saved, bookmarked),
+			listOf(chapter("/new", "New", 1.0)),
+		)
 
 		assertEquals(emptyList<DBChapterEntity>(), result.removable)
 	}
