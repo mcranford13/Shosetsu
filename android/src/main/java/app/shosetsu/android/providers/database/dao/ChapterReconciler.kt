@@ -26,6 +26,10 @@ import app.shosetsu.lib.Novel
  * URL is the primary identity. A unique, unchanged title is a conservative
  * fallback for sources that rewrite chapter URLs. Order is deliberately not an
  * identity: inserting a chapter can renumber every chapter after it.
+ *
+ * An empty refresh removes nothing. Extensions report no chapters, without an
+ * error, when a page is a block notice or its layout changed, and removing the
+ * rows would also erase their reading progress and history.
  */
 internal object ChapterReconciler {
 	internal data class Match(
@@ -72,7 +76,7 @@ internal object ChapterReconciler {
 
 		return Result(
 			matches = incoming.mapIndexed { index, chapter -> Match(chapter, matches[index]) },
-			removable = existing.filterIndexed { index, chapter ->
+			removable = if (incoming.isEmpty()) emptyList() else existing.filterIndexed { index, chapter ->
 				index !in usedExisting && !chapter.isSaved && !chapter.bookmarked
 			},
 		)
