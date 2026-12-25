@@ -47,6 +47,7 @@ import app.shosetsu.android.domain.model.local.NovelEntity
 import app.shosetsu.android.domain.model.local.NovelPinEntity
 import app.shosetsu.android.domain.model.local.NovelSettingEntity
 import app.shosetsu.android.domain.model.local.NovelVoiceCastEntity
+import app.shosetsu.android.domain.model.local.backup.BackupChapterEntity
 import app.shosetsu.android.domain.model.local.backup.BackupExtensionEntity
 import app.shosetsu.android.domain.model.local.backup.BackupNovelEntity
 import app.shosetsu.android.domain.model.local.backup.FleshedBackupEntity
@@ -422,28 +423,6 @@ class RestoreBackupWorker(appContext: Context, params: WorkerParameters) : Corou
 			)?.let { (id) ->
 				targetNovelID = id
 			}
-
-			notify(R.string.restore_notification_content_novel_chapters_save) {
-				setContentTitle(name)
-			}
-			try {
-				chaptersRepo.handleChapters(
-					novelID = targetNovelID,
-					extensionID = extensionID,
-					list = backupNovelEntity.chapters.mapIndexed { index, chapter ->
-						Novel.Chapter(
-							title = chapter.name,
-							link = chapter.url,
-							release = chapter.releaseDate.orEmpty(),
-							order = chapter.order?.takeUnless { it.isNaN() } ?: index.toDouble()
-						)
-					}
-				)
-			} catch (e: Exception) {//TODO Specify
-				logE("Failed to handle chapters", e)
-				ACRA.errorReporter.handleSilentException(e)
-			}
-			logI("Inserted new chapters")
 		} else {
 			if (backupNovelEntity.bookmarked) {
 				novelsRepo.getNovel(targetNovelID)
@@ -456,6 +435,16 @@ class RestoreBackupWorker(appContext: Context, params: WorkerParameters) : Corou
 		if (targetNovelID == -1) {
 			logE("Could not find novel, even after injecting, aborting")
 			return
+		}
+
+		notify(R.string.restore_notification_content_novel_chapters_save) {
+			setContentTitle(name)
+		}
+		try {
+			chaptersRepo.insertBackupChaptersIfEmpty(targetNovelID, extensionID, bChapters)
+		} catch (e: Exception) {//TODO Specify
+			logE("Failed to handle chapters", e)
+			ACRA.errorReporter.handleSilentException(e)
 		}
 
 		notify(R.string.restore_notification_content_chapters_load)
@@ -664,4 +653,34 @@ class RestoreBackupWorker(appContext: Context, params: WorkerParameters) : Corou
 		 */
 		const val BACKUP_URI_KEY = "BACKUP_URI"
 	}
+}
+
+/**
+ * Inserts the chapters of a backup into a novel that has none stored.
+ *
+ * Browsing or searching a source already stores its novels, without chapters.
+ * A novel existing therefore does not mean there are chapters to restore progress onto.
+ *
+ * Novels that do have chapters are left alone, as [IChaptersRepository.handleChapters] would
+ * remove those the backup does not know of.
+ */
+internal suspend fun IChaptersRepository.insertBackupChaptersIfEmpty(
+	novelID: Int,
+	extensionID: Int,
+	chapters: List<BackupChapterEntity>,
+) {
+	if (chapters.isEmpty() || getChapters(novelID).isNotEmpty()) return
+
+	handleChapters(
+		novelID = novelID,
+		extensionID = extensionID,
+		list = chapters.mapIndexed { index, chapter ->
+			Novel.Chapter(
+				title = chapter.name,
+				link = chapter.url,
+				release = chapter.releaseDate.orEmpty(),
+				order = chapter.order?.takeUnless { it.isNaN() } ?: index.toDouble()
+			)
+		}
+	)
 }
