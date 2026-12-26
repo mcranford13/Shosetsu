@@ -1053,6 +1053,11 @@ class ChapterReaderViewModel(
 			narration.errors.collect { launchHandleTTSError(it) }
 		}
 		viewModelScopeIO.launch {
+			narration.queueFinished.collect { finishedChapterId ->
+				if (!hasNextNarrationChapter(finishedChapterId)) narration.finish(finishedChapterId)
+			}
+		}
+		viewModelScopeIO.launch {
 			combine(
 				ttsPlayback,
 				currentSpeaker,
@@ -1148,6 +1153,14 @@ class ChapterReaderViewModel(
 		if (ttsPlayback.value != TTSPlayback.Playing) return
 		if (currentChapterID.value != chapterId) return
 		moveNarrationChapter(1, announce = true)
+	}
+
+	/** Whether [onLatestTTSNextChapterSetting] will continue with another chapter. */
+	private suspend fun hasNextNarrationChapter(chapterId: Int): Boolean {
+		if (!settingsRepo.getBoolean(ReaderNextChapter)) return false
+		val chapterItems = liveData.first { it != null }.orEmpty().filterIsInstance<ReaderChapterUI>()
+		val index = chapterItems.indexOfFirst { it.id == chapterId }
+		return index >= 0 && index < chapterItems.lastIndex
 	}
 
 	private suspend fun moveNarrationChapter(delta: Int, announce: Boolean): Boolean {
