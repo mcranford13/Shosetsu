@@ -36,6 +36,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.kodein.di.DI
 import org.kodein.di.DIAware
 import org.kodein.di.android.closestDI
@@ -224,9 +225,12 @@ class NarrationService : Service(), DIAware {
 			}
 		}
 		serviceScope.launch(Dispatchers.IO) {
-			playbackController.queueFinished.collect {
+			playbackController.queueFinished.collect { finishedChapterId ->
 				if (playbackController.chapterHost != null) return@collect
-				chapterPlayer.playNextIfEnabled()
+				if (chapterPlayer.playNextIfEnabled()) return@collect
+				withContext(Dispatchers.Main) {
+					if (playbackController.finish(finishedChapterId)) shutdown()
+				}
 			}
 		}
 		serviceScope.launch {

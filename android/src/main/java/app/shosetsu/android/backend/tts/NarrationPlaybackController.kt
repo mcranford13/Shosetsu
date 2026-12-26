@@ -154,6 +154,21 @@ class NarrationPlaybackController(
 		bumpPlan()
 	}
 
+	/**
+	 * Stops once [finishedChapterId] has been read to the end and nothing follows it.
+	 * [playback] otherwise stays Playing, which keeps the service's wake lock held.
+	 *
+	 * @return false when playback has moved on since the queue finished
+	 */
+	@Synchronized
+	fun finish(finishedChapterId: Int): Boolean {
+		val active = plan ?: return false
+		if (active.chapterId != finishedChapterId || cursor < active.items.size) return false
+		if (playback.value != TTSPlayback.Playing) return false
+		stop()
+		return true
+	}
+
 	/** Moves to a later sentence in the current chapter. */
 	@Synchronized
 	fun skipForward() = skip(1)
