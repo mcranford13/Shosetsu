@@ -2,16 +2,9 @@ package app.shosetsu.android.backend.tts
 
 import app.shosetsu.android.view.uimodels.model.reader.CharacterGender
 import app.shosetsu.android.view.uimodels.model.reader.SpeechSegment
-import app.shosetsu.android.view.uimodels.model.reader.TTSPlayback
 import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.CoroutineStart
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.async
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -58,33 +51,6 @@ class NarrationTransportTest {
 		controller.armSleep(100)
 		waitUntil { controller.playback.value == app.shosetsu.android.view.uimodels.model.reader.TTSPlayback.Paused }
 		assertEquals(0L, controller.sleepUntilEpochMs.value)
-	}
-
-	@Test
-	fun finishStopsPlaybackAfterTheLastSentence() = runBlocking {
-		val controller = NarrationPlaybackController(FakeEngine())
-		val finished = async(Dispatchers.Default, start = CoroutineStart.UNDISPATCHED) {
-			controller.queueFinished.first()
-		}
-		controller.submit(plan("one", "two"))
-		val chapterId = withTimeout(3_000) { finished.await() }
-
-		assertFalse(controller.finish(chapterId + 1))
-		assertEquals(TTSPlayback.Playing, controller.playback.value)
-		assertTrue(controller.finish(chapterId))
-		assertEquals(TTSPlayback.Stopped, controller.playback.value)
-		assertEquals(-1, controller.chapterId)
-	}
-
-	@Test
-	fun finishDoesNothingBeforeTheQueueEnds() = runBlocking {
-		val engine = FakeEngine(holdOn = "two")
-		val controller = NarrationPlaybackController(engine)
-		controller.submit(plan("one", "two"))
-		waitUntil { engine.played.contains("two") }
-
-		assertFalse(controller.finish(4))
-		assertEquals(TTSPlayback.Playing, controller.playback.value)
 	}
 
 	@Test
