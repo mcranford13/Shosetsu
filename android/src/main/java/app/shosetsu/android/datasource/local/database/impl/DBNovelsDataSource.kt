@@ -43,6 +43,9 @@ class DBNovelsDataSource(
 	override fun loadBookmarkedNovelsFlow(): Flow<List<LibraryNovelEntity>> =
 		novelsDao.loadBookmarkedNovelsFlow()
 
+	override suspend fun updateKeepingBookmark(novelEntity: NovelEntity) =
+		novelsDao.updateKeepingBookmark(novelEntity.toDB())
+
 	override suspend fun getNovel(novelID: Int): NovelEntity? =
 		novelsDao.getNovel(novelID)?.convertTo()
 
