@@ -59,6 +59,10 @@ interface IDBNovelsDataSource {
 	@Throws(SQLiteException::class)
 	suspend fun update(novelEntity: NovelEntity)
 
+	/** Updates a [NovelEntity], except for [NovelEntity.bookmarked], which keeps its stored value */
+	@Throws(SQLiteException::class)
+	suspend fun updateKeepingBookmark(novelEntity: NovelEntity)
+
 	/** Updates a list of [LibraryNovelEntity] */
 	@Throws(SQLiteException::class)
 	suspend fun update(list: List<LibraryNovelEntity>)

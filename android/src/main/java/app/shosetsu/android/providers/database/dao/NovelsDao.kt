@@ -137,6 +137,19 @@ interface NovelsDao : BaseDao<DBNovelEntity> {
 		}
 	}
 
+	/**
+	 * Updates everything but [DBNovelEntity.bookmarked], which keeps its current value.
+	 *
+	 * [entity] may be based on a row read before a slow fetch, and the user can add or remove
+	 * the novel from the library in the meantime.
+	 */
+	@Transaction
+	@Throws(SQLiteException::class)
+	suspend fun updateKeepingBookmark(entity: DBNovelEntity) {
+		val current = entity.id?.let { getNovel(it) } ?: return
+		update(entity.copy(bookmarked = current.bookmarked))
+	}
+
 	@Throws(SQLiteException::class)
 	@Query("DELETE FROM novels WHERE bookmarked = 0")
 	fun clearUnBookmarkedNovels()

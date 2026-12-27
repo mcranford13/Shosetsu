@@ -99,7 +99,7 @@ class NovelsRepository(
 		novelInfo: Novel.Info
 	) {
 		onIO {
-			database.update(
+			database.updateKeepingBookmark(
 				novelEntity.copy(
 					// Pass the URL so extensions can rewrite novel URLs
 					url = novelInfo.link.ifBlank { novelEntity.url },
