@@ -269,6 +269,10 @@ interface ChaptersDao : BaseDao<DBChapterEntity> {
 		}
 	}
 
+	@Throws(SQLiteException::class)
+	@Query("UPDATE chapters SET isSaved = 1 WHERE id = :chapterId")
+	suspend fun markChapterSaved(chapterId: Int)
+
 	@Query(
 		"""
 		UPDATE chapters

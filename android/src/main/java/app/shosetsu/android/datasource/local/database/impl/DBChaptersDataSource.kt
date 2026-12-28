@@ -107,6 +107,11 @@ class DBChaptersDataSource(
 		chaptersDao.updateChapterBookmarkBulk(chapterIds, bookmarked)
 	}
 
+	@Throws(SQLiteException::class)
+	override suspend fun markChapterSaved(chapterId: Int) {
+		chaptersDao.markChapterSaved(chapterId)
+	}
+
 	override suspend fun markChaptersDeleted(chapterIds: List<Int>) {
 		chaptersDao.markChaptersDeletedBulk(chapterIds)
 	}

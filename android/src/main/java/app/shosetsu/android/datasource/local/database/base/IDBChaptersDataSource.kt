@@ -82,6 +82,12 @@ interface IDBChaptersDataSource {
 	suspend fun updateChapterBookmark(chapterIds: List<Int>, bookmarked: Boolean)
 
 	/**
+	 * Mark the chapter as saved, leaving the rest of its row untouched
+	 */
+	@Throws(SQLiteException::class)
+	suspend fun markChapterSaved(chapterId: Int)
+
+	/**
 	 * Mark the chapters as deleted
 	 */
 	suspend fun markChaptersDeleted(chapterIds: List<Int>)
