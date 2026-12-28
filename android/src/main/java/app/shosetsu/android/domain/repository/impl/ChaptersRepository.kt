@@ -131,7 +131,9 @@ class ChaptersRepository(
 
 			fileSource.save(entity, chapterType, passage)
 
-			dbSource.updateChapter(entity.copy(isSaved = true))
+			// [entity] was read before the passage was fetched, so writing it back whole
+			// would undo any reading progress or bookmark made since
+			dbSource.markChapterSaved(entity.id!!)
 		}
 	}
 
