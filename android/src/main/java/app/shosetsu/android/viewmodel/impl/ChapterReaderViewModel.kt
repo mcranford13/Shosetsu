@@ -20,6 +20,7 @@ import app.shosetsu.android.backend.tts.NarrationPlan
 import app.shosetsu.android.backend.tts.NarrationPlaybackController
 import app.shosetsu.android.backend.tts.NarrationService
 import app.shosetsu.android.backend.tts.buildNarrationQueue
+import app.shosetsu.android.backend.tts.playNotice
 import app.shosetsu.android.backend.tts.SpeechRequest
 import app.shosetsu.android.backend.tts.VoiceEngine
 import app.shosetsu.android.common.SettingKey
@@ -1169,7 +1170,7 @@ class ChapterReaderViewModel(
 			audiobook.systemEngine = ttsEngine.value
 			audiobook.systemLanguage = ttsLanguage.value
 			audiobook.systemVoice = ttsVoice.value
-			audiobook.play(
+			audiobook.playNotice(
 				SpeechRequest(
 					text = application.getString(R.string.reader_tts_next_chapter),
 					speed = ttsSpeed.value / 10f,
@@ -1177,6 +1178,7 @@ class ChapterReaderViewModel(
 					packId = narrator.voicePackId,
 				),
 				backend = ttsBackend.value,
+				onFailure = { launchHandleTTSError(it) },
 			)
 			delay(2000)
 		}

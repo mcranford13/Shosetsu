@@ -43,6 +43,23 @@ interface NarrationEngine {
 }
 
 /**
+ * Speaks something that is not part of the chapter, such as the next-chapter notice.
+ * A failure is reported to [onFailure] instead of thrown, since the narration around
+ * it can carry on without it.
+ */
+internal suspend fun NarrationEngine.playNotice(
+	request: SpeechRequest,
+	backend: String,
+	onFailure: (code: Int) -> Unit,
+) {
+	try {
+		play(request, backend)
+	} catch (e: TtsFailure) {
+		onFailure(e.code)
+	}
+}
+
+/**
  * Process-level owner of the active audiobook queue. The foreground service is
  * the component that restores this queue and keeps it playing.
  */
