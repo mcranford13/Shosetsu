@@ -5,6 +5,7 @@ import app.shosetsu.android.common.utils.tts.SpeechChunker
 import app.shosetsu.android.view.uimodels.model.reader.LazyTTSText
 import app.shosetsu.android.view.uimodels.model.reader.SegmentSource
 import app.shosetsu.android.view.uimodels.model.reader.SpeechSegment
+import app.shosetsu.android.view.uimodels.model.reader.ttsElements
 import org.jsoup.Jsoup
 
 /*
@@ -37,7 +38,7 @@ fun segmentsFromChapterHtml(html: String, dedupTitles: Boolean): List<SpeechSegm
 			}
 		}
 	}
-	val elements = document.body().select("*:not(:has(*)):not(br)")
+	val elements = document.body().ttsElements()
 	val sources = ArrayList<SegmentSource>(elements.size)
 	elements.forEach { element ->
 		val lazy = LazyTTSText(element)

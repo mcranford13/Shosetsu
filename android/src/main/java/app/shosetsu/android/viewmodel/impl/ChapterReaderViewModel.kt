@@ -91,6 +91,7 @@ import app.shosetsu.android.view.uimodels.model.reader.ReaderVoiceCast
 import app.shosetsu.android.view.uimodels.model.reader.ReaderVoiceOption
 import app.shosetsu.android.view.uimodels.model.reader.TTSPlayback
 import app.shosetsu.android.view.uimodels.model.reader.TTSText
+import app.shosetsu.android.view.uimodels.model.reader.ttsElements
 import app.shosetsu.android.viewmodel.abstracted.AChapterReaderViewModel
 import app.shosetsu.android.viewmodel.abstracted.ShosetsuCssViewModelComponent
 import app.shosetsu.lib.IExtension
@@ -410,7 +411,7 @@ class ChapterReaderViewModel(
 
 					tryToDedupTitles(document)
 
-					val ttsElements = document.body().select("*:not(:has(*)):not(br)")
+					val ttsElements = document.body().ttsElements()
 
 					val sources = ArrayList<SegmentSource>(ttsElements.size)
 					ttsElements.forEach { element ->
