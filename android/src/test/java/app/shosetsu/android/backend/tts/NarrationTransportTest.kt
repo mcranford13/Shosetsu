@@ -87,6 +87,44 @@ class NarrationTransportTest {
 		assertTrue(segments.any { it.text.contains("hello") })
 	}
 
+	@Test
+	fun paragraphWithSeveralInlineTagsIsReadOnce() {
+		assertEquals(
+			listOf("He was very sure and quite calm.", "She left."),
+			spokenText("<p>He was <em>very</em> sure and <b>quite</b> calm.</p><p>She left.</p>"),
+		)
+	}
+
+	@Test
+	fun textSeparatedOnlyByLineBreaksIsRead() {
+		assertEquals(
+			listOf("One line. Another line.", "She left."),
+			spokenText("<p>One line.<br>Another line.</p><p>She left.</p>"),
+		)
+		assertEquals(
+			listOf("One line. Another line."),
+			spokenText("<div>One line.<br><br>Another line.</div>"),
+		)
+	}
+
+	@Test
+	fun looseTextBesideParagraphsDoesNotRepeatTheChapter() {
+		val spoken = spokenText("<div>Loose text. <p>First.</p> <p>Second.</p> <p>Third.</p></div>")
+		assertEquals(listOf("Loose text. First. Second. Third."), spoken)
+	}
+
+	@Test
+	fun wrappedParagraphsStaySeparate() {
+		assertEquals(
+			listOf("Title", "First.", "Second."),
+			spokenText("<h1>Title</h1><div><div><p>First.</p><p><em>Second.</em></p><p><br></p></div></div>"),
+		)
+	}
+
+	private fun spokenText(body: String): List<String> =
+		segmentsFromChapterHtml("<html><body>$body</body></html>", dedupTitles = false)
+			.map { it.text.replace(Regex("\\s+"), " ") }
+
 	private fun plan(vararg text: String) = NarrationPlan(
 		chapterId = 4,
 		novelId = 9,

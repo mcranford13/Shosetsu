@@ -20,6 +20,8 @@ package app.shosetsu.android.view.uimodels.model.reader
 import org.jsoup.nodes.Element
 import org.jsoup.nodes.Node
 import org.jsoup.nodes.TextNode
+import org.jsoup.select.Elements
+import org.jsoup.select.NodeFilter
 import java.util.UUID
 
 /**
@@ -44,8 +46,6 @@ class LazyTTSText(val element: Element) : TTSText {
 		}
 		actualElement
 	}
-
-	private val Node.hasOwnText: Boolean get() = childNodes().any { it is TextNode && !it.isBlank }
 
 	override val text by lazy {
 		// gets all the text from the html, then trims whitespace around it
@@ -79,4 +79,25 @@ class LazyTTSText(val element: Element) : TTSText {
 			uuid.toString()
 		}
 	}
+}
+
+private val Node.hasOwnText: Boolean get() = childNodes().any { it is TextNode && !it.isBlank }
+
+/**
+ * The outermost elements that directly hold text, in document order.
+ *
+ * None of them contains another, so reading each one covers all the text under
+ * this element exactly once. Selecting the innermost tags instead would repeat a
+ * paragraph for every inline tag in it.
+ */
+internal fun Element.ttsElements(): Elements {
+	val found = Elements()
+	filter(object : NodeFilter {
+		override fun head(node: Node, depth: Int): NodeFilter.FilterResult {
+			if (node !is Element || !node.hasOwnText) return NodeFilter.FilterResult.CONTINUE
+			found.add(node)
+			return NodeFilter.FilterResult.SKIP_CHILDREN
+		}
+	})
+	return found
 }
